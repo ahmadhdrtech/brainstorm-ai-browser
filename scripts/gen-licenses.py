@@ -85,7 +85,7 @@ def rust_packages():
         ["cargo", "metadata", "--format-version", "1", "--filter-platform", TARGET, "--manifest-path", os.path.join(ROOT, "src-tauri", "Cargo.toml")],
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
     ).stdout
     meta = json.loads(out)
     ids = {n["id"] for n in meta["resolve"]["nodes"]}
@@ -101,7 +101,7 @@ def rust_packages():
 
 
 def npm_packages():
-    out = subprocess.run(["npm", "ls", "--omit=dev", "--all", "--json"], cwd=ROOT, capture_output=True, text=True, shell=os.name == "nt").stdout
+    out = subprocess.run(["npm", "ls", "--omit=dev", "--all", "--json"], cwd=ROOT, capture_output=True, encoding="utf-8", shell=os.name == "nt").stdout
     tree = json.loads(out or "{}")
     seen = {}
 
