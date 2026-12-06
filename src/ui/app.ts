@@ -1351,8 +1351,12 @@ export class App {
     out.push(
       { id: "settings", group: "Aplikasi", title: "Pengaturan", hint: hint("settings"), run: () => this.openModule("settings") },
       { id: "relay", group: "Aplikasi", title: "Diskusi & Audit", hint: hint("relay"), run: () => this.openModule("relay") },
-      { id: "notes", group: "Aplikasi", title: "Catatan", run: () => this.openModule("notes") },
-      { id: "analysis", group: "Aplikasi", title: "Analisis (matriks hipotesis)", run: () => this.openModule("analysis") },
+      ...MODULES.filter((m) => m.id !== "settings" && m.id !== "relay").map((m) => ({
+        id: m.id,
+        group: "Aplikasi",
+        title: `${m.name} — ${m.description}`,
+        run: () => this.openModule(m.id),
+      })),
       { id: "folder", group: "Aplikasi", title: "Buka folder data (Documents\\Brainstorm AI)", run: () => void storage.openDataDir() }
     );
 
@@ -1391,6 +1395,31 @@ export class App {
     openBeside: (paneId, url) => {
       const id = this.split(paneId, this.autoDir(paneId));
       this.launch(id, { type: "url", url });
+    },
+    listAiPanes: () =>
+      paneOrder(this.ws.layout)
+        .map((id, i) => ({ pane: this.ws.panes[id], number: i + 1 }))
+        .filter((x) => x.pane.content.kind === "web" || (x.pane.content.kind === "module" && x.pane.content.moduleId === "apichat"))
+        .map((x) => ({
+          id: x.pane.id,
+          number: x.number,
+          title: this.views.get(x.pane.id)?.module?.label?.() ?? this.paneTitle(x.pane),
+          kind: x.pane.content.kind === "web" ? ("web" as const) : ("api" as const),
+        })),
+    listModulePanes: (moduleId) =>
+      paneOrder(this.ws.layout)
+        .map((id, i) => ({ pane: this.ws.panes[id], number: i + 1 }))
+        .filter((x) => x.pane.content.kind === "module" && x.pane.content.moduleId === moduleId)
+        .map((x) => ({ id: x.pane.id, number: x.number })),
+    deliverText: (paneId, text) => {
+      const ok = this.views.get(paneId)?.module?.receiveText?.(text) ?? false;
+      if (ok) this.focusPane(paneId);
+      return ok;
+    },
+    openModuleBeside: (paneId, moduleId, state) => {
+      const id = this.split(paneId, this.autoDir(paneId));
+      this.setContent(id, { kind: "module", moduleId, state });
+      this.focusPane(id);
     },
   };
 

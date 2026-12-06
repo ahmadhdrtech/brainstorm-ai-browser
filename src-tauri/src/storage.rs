@@ -3,6 +3,10 @@
 //!     notes\        catatan (.md)
 //!     relay\        sesi Diskusi & Audit (.json)
 //!     analysis\     matriks Analisis (.json)
+//!     compare\      tabel Perbandingan (.json)
+//!     reports\      laporan modul Dokumentasi (.json)
+//!     maps\         peta pikiran modul Visualisasi (.json)
+//!     chats\        percakapan Chat API (.json)
 //!     workspaces\   workspace bernama (.json)
 //!     trash\        file yang "dihapus" (bisa dikembalikan manual)
 //!     windows\      layout & isi panel tiap window (<id>.json)
@@ -18,7 +22,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 const ROOT_NAME: &str = "Brainstorm AI";
-const COLLECTIONS: &[&str] = &["notes", "relay", "analysis", "workspaces"];
+pub const COLLECTIONS: &[&str] = &["notes", "relay", "analysis", "compare", "reports", "maps", "chats", "workspaces"];
 
 pub fn root(app: &AppHandle) -> Result<PathBuf, String> {
     let base = app

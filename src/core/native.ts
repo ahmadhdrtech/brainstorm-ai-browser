@@ -16,7 +16,7 @@ export interface DocMeta {
   size: number;
 }
 
-export type Collection = "notes" | "relay" | "analysis" | "workspaces";
+export type Collection = "notes" | "relay" | "analysis" | "compare" | "reports" | "maps" | "chats" | "workspaces";
 
 export const inTauri = isTauri();
 

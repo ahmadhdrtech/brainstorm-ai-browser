@@ -3,9 +3,9 @@
 // nilai setiap bukti terhadap SEMUA hipotesis, lalu lihat hipotesis mana yang paling sedikit DIBANTAH.
 // Bukti yang nilainya sama untuk semua hipotesis tidak membantu membedakan (tidak diagnostik).
 
-import { copyText } from "../../core/native";
 import { escapeHtml, icons } from "../../ui/icons";
 import { stampName, titleOf } from "../notes/notes";
+import { aiPaneOptions, sendToAi } from "../shared/send";
 import type { ModuleContext, ModuleDef, ModuleInstance } from "../types";
 
 type Rating = "" | "++" | "+" | "0" | "-" | "--";
@@ -123,12 +123,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     await ctx.storage.write("analysis", fileName, JSON.stringify(m, null, 2));
   };
 
-  const paneOptions = () => {
-    const panes = ctx.app.listWebPanes();
-    return `<option value="">— pilih panel AI —</option>${panes
-      .map((p) => `<option value="${p.id}"${p.id === m.aiPane ? " selected" : ""}>Panel ${p.number} · ${h(p.title)}</option>`)
-      .join("")}`;
-  };
+  const paneOptions = () => aiPaneOptions(ctx, m.aiPane);
 
   function renderScores(): void {
     const sc = scores(m);
@@ -214,7 +209,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
           </table></div>
 
           <div class="rl-inline wrap"><label class="rl-label">Minta AI mengkritik matriks</label><select data-f="aiPane">${paneOptions()}</select>
-            <button class="btn" data-act="ask-ai">${icons.copy}Salin &amp; buka panel</button></div>
+            <button class="btn" data-act="ask-ai">${icons.copy}Kirim ke panel AI</button></div>
         </div>
       </div>`;
     renderScores();
@@ -319,13 +314,7 @@ Tolong kritik matriks ini:
 2. Apakah penilaian konsistensi saya (++, +, 0, −, −−) ada yang keliru? Jelaskan.
 3. Bukti apa yang belum ada tapi bisa paling efektif membedakan hipotesis-hipotesis ini? Sebutkan cara mencarinya.
 Jangan mengarang sumber; kalau sesuatu tidak bisa kamu verifikasi, katakan begitu.`;
-        await copyText(prompt);
-        const pane = ctx.app.listWebPanes().find((p) => p.id === m.aiPane);
-        if (pane) {
-          ctx.app.focusPane(pane.id);
-          ctx.app.toast(`Disalin. Klik kolom chat di panel ${pane.number}, lalu Ctrl+V dan kirim.`);
-        } else ctx.app.toast("Disalin ke clipboard. Pilih panel AI supaya bisa langsung pindah.");
-        return;
+        return sendToAi(ctx, prompt, m.aiPane);
       }
       case "new":
         await saveNow();

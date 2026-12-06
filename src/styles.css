@@ -365,3 +365,25 @@ kbd.qkey {
 .ach tfoot td { background: var(--surface-2); }
 .ach td.score { font-size: 14px; font-weight: 700; text-align: center; }
 .ach td.score.best { color: #5fd38a; }
+
+/* ---------------- v0.6: Perbandingan ---------------- */
+.ach.cmp .cr-col { min-width: 220px; width: 30%; }
+.ach.cmp .opt-col { min-width: 130px; }
+.ach.cmp td.center { text-align: center; }
+.cmp-opt, .cmp-cr { display: flex; align-items: center; gap: 4px; }
+.cmp-opt input, .cmp-cr input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; outline: none; font-weight: 600; }
+.cmp-cr input { font-weight: 400; }
+.cmp-opt input:focus, .cmp-cr input:focus { border-color: var(--accent); }
+.ach.cmp td textarea { width: 100%; min-width: 120px; resize: vertical; font-size: 12px; }
+.ach select.cmp-score { width: 54px; font-weight: 700; text-align: center; }
+.ach select.cmp-score.s1, .ach select.cmp-score.s2 { color: var(--danger); }
+.ach select.cmp-score.s4, .ach select.cmp-score.s5 { color: #5fd38a; }
+.ach select.cmp-score.s0 { color: var(--muted); }
+.cmp-total { display: table-cell; }
+.cmp-total b { display: block; font-size: 16px; }
+.cmp-total span { display: block; font-weight: 400; font-size: 11px; }
+.cmp-rank { color: var(--muted); }
+.cmp-fail { color: var(--danger) !important; font-weight: 600 !important; }
+.cmp-total.best b { color: #5fd38a; }
+.cmp-summary { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; }
+.cmp-summary:empty { display: none; }
