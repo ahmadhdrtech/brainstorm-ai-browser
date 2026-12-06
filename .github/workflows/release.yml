@@ -1,0 +1,42 @@
+# Build installer Windows dan buat draft rilis di GitHub setiap kali tag versi di-push.
+#   git tag v0.4.0 && git push origin v0.4.0
+# Draft rilisnya bisa dicek dulu di tab Releases sebelum dipublikasikan.
+name: Rilis Windows
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Brainstorm AI v__VERSION__"
+          releaseBody: |
+            Installer Windows 10/11 (64-bit). Lihat CHANGELOG.md untuk daftar perubahan.
+            Installer belum ditandatangani: kalau Windows SmartScreen memperingatkan, pilih "More info" lalu "Run anyway".
+          releaseDraft: true
+          prerelease: false
