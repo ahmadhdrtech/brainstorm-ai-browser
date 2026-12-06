@@ -6,10 +6,25 @@
 // 3. Menampilkan langkah menyimpan kunci PRIVAT sebagai GitHub Secret.
 // Kunci privat TIDAK PERNAH boleh di-commit. Kalau hilang, pengguna lama tidak bisa
 // menerima update otomatis lagi (harus pasang ulang manual).
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+
+/** Lokasi CLI Tauri di node_modules project ini. Dipanggil langsung lewat Node, bukan lewat
+ *  npx/bunx, supaya jalan sama saja apakah dependensi dipasang dengan npm atau bun. */
+function tauriCli() {
+  const require = createRequire(import.meta.url);
+  try {
+    const pkgPath = require.resolve("@tauri-apps/cli/package.json");
+    const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+    return join(dirname(pkgPath), typeof pkg.bin === "string" ? pkg.bin : pkg.bin.tauri);
+  } catch {
+    console.error("CLI Tauri belum terpasang. Jalankan dulu `bun install` (atau `npm install`) di folder project ini.");
+    process.exit(1);
+  }
+}
 
 const dir = join(homedir(), ".tauri");
 const key = join(dir, "brainstorm-ai.key");
@@ -18,7 +33,7 @@ const conf = new URL("../src-tauri/tauri.conf.json", import.meta.url);
 if (!existsSync(key)) {
   mkdirSync(dir, { recursive: true });
   console.log(`Membuat kunci di ${key} …`);
-  execSync(`npx tauri signer generate -w "${key}"`, { stdio: "inherit" });
+  execFileSync(process.execPath, [tauriCli(), "signer", "generate", "-w", key], { stdio: "inherit" });
 } else {
   console.log(`Kunci sudah ada: ${key} (dipakai ulang)`);
 }
