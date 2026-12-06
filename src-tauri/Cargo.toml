@@ -34,3 +34,12 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# Build dev lebih hemat disk: debug info lengkap (file .pdb di Windows) adalah
+# penyumbang terbesar ukuran src-tauri/target. Kode app tetap punya nomor baris
+# untuk backtrace; dependensi tanpa debug info.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

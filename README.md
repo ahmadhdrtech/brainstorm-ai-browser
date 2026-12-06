@@ -97,17 +97,26 @@ Kebutuhan tambahan untuk build:
 | Rust (toolchain **MSVC**) | `rustc --version` | [rustup.rs](https://rustup.rs), lalu `rustup default stable-msvc` |
 | Microsoft C++ Build Tools | — | Visual Studio Installer → "Desktop development with C++" |
 | Node.js 20+ (atau Bun) | `node --version` | |
-| Ruang disk | — | ±5 GB untuk toolchain Rust dan cache build |
+| Ruang disk | — | ±20 GB kosong. Toolchain Rust + Build Tools ±6–8 GB, folder `src-tauri\target` bisa 5–12 GB setelah build dev dan release |
 
 ```powershell
 git clone <url-repo-ini>
-cd brainstorming-ai-browser
+cd brainstorm-ai-browser
 npm install          # atau: bun install
 npm run app:dev      # mode pengembangan
 npm run app:build    # installer → src-tauri\target\release\bundle\nsis\
 ```
 
 Build pertama butuh beberapa menit karena Rust mengompilasi semua dependensi.
+
+Folder `src-tauri\target` hanya berisi hasil build sementara, bukan bagian dari app, dan aman dihapus kapan saja. Untuk mengosongkannya:
+
+```powershell
+cd src-tauri
+cargo clean          # hapus semua hasil build (build berikutnya jadi lama lagi)
+```
+
+Ukuran 500 MB di tabel *Kebutuhan perangkat* adalah untuk pengguna yang memasang installer, bukan untuk build dari kode.
 
 ---
 
@@ -213,6 +222,14 @@ src-tauri/src/
 ```
 
 Menambah modul: buat `src/modules/<nama>/<nama>.ts` yang mengekspor `ModuleDef`, lalu daftarkan di `src/modules/registry.ts`.
+
+## Dukung pengembang
+
+Brainstorm AI gratis dan open source. Kalau app ini membantu riset atau kerjaanmu, kamu bisa mendukung pengembangannya lewat QRIS (bisa dibayar dari semua m-banking dan e-wallet berlogo QRIS). Dukungan bersifat sukarela: tidak membuka fitur tambahan dan tidak memengaruhi prioritas issue.
+
+<img src="docs/images/qris-dukung.jpg" alt="QRIS AhmadHdr Solutions untuk mendukung pengembang" width="300">
+
+Cara lain yang sama berharganya: beri ⭐ di repo ini, laporkan bug, atau ceritakan ke teman yang sering riset pakai AI.
 
 ## Lisensi
 
