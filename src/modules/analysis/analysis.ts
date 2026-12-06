@@ -19,7 +19,7 @@ interface Evidence {
   ratings: Record<string, Rating>; // id hipotesis → penilaian
 }
 
-interface Matrix {
+export interface Matrix {
   version: 1;
   title: string;
   question: string;
@@ -46,7 +46,7 @@ const h = escapeHtml;
 const uid = () => Math.random().toString(36).slice(2, 9);
 const credWeight = (c: Cred) => CREDS.find(([k]) => k === c)?.[2] ?? 1;
 
-function blank(): Matrix {
+export function blankMatrix(): Matrix {
   return {
     version: 1,
     title: "",
@@ -81,7 +81,7 @@ function notDiagnostic(m: Matrix, ev: Evidence): boolean {
   return m.hypotheses.length > 1 && vals.every((v) => v !== "") && vals.every((v) => v === vals[0]);
 }
 
-function toMarkdown(m: Matrix): string {
+export function achMarkdown(m: Matrix): string {
   const hs = m.hypotheses;
   const sc = scores(m);
   const cell = (v: string) => v.replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -105,7 +105,7 @@ function toMarkdown(m: Matrix): string {
 
 function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
   let fileName = ctx.getState<{ file?: string }>()?.file ?? "";
-  let m = blank();
+  let m = blankMatrix();
   let saveTimer: number | undefined;
 
   const save = () => {
@@ -217,7 +217,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
 
   const load = async (name: string) => {
     try {
-      m = { ...blank(), ...JSON.parse(await ctx.storage.read("analysis", name)) };
+      m = { ...blankMatrix(), ...JSON.parse(await ctx.storage.read("analysis", name)) };
       fileName = name;
       ctx.setState({ file: name });
     } catch {
@@ -307,7 +307,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       case "ask-ai": {
         const prompt = `Saya sedang menganalisis pertanyaan ini dengan metode Analysis of Competing Hypotheses (ACH):
 
-${toMarkdown(m)}
+${achMarkdown(m)}
 
 Tolong kritik matriks ini:
 1. Apakah ada hipotesis penting yang belum ada?
@@ -320,11 +320,11 @@ Jangan mengarang sumber; kalau sesuatu tidak bisa kamu verifikasi, katakan begit
         await saveNow();
         fileName = "";
         ctx.setState({});
-        m = blank();
+        m = blankMatrix();
         break;
       case "export": {
         const title = m.title.trim() || titleOf(m.question) || "Analisis hipotesis";
-        await ctx.storage.write("notes", stampName("md"), `# ${title}\n\n${toMarkdown(m)}\n`);
+        await ctx.storage.write("notes", stampName("md"), `# ${title}\n\n${achMarkdown(m)}\n`);
         return ctx.app.toast("Diekspor ke Catatan");
       }
       default:

@@ -102,3 +102,20 @@ export function buildAuditPrompt(
   parts.push("", "=== TRANSKRIP DISKUSI ===", transcript.trim() || "(tempel transkrip diskusi dulu)");
   return parts.join("\n");
 }
+
+/** Prompt untuk membandingkan beberapa hasil audit dari AI yang berbeda. */
+export function compareAuditsPrompt(topic: string, rounds: { auditor: string; result: string }[]): string {
+  const body = rounds
+    .map((r, i) => `--- Audit ${i + 1} (${r.auditor.trim() || "auditor tanpa nama"}) ---\n${r.result.trim()}`)
+    .join("\n\n");
+  return `Beberapa AI mengaudit hasil diskusi yang sama secara terpisah.${topic.trim() ? ` Topiknya: ${topic.trim()}` : ""}
+
+${body}
+
+Tolong bandingkan audit-audit ini:
+1. Temuan apa yang disepakati semua auditor? (paling layak dipercaya)
+2. Di mana mereka berbeda pendapat? Untuk tiap perbedaan, jelaskan argumen masing-masing dan bukti apa yang bisa memutuskannya.
+3. Temuan apa yang hanya muncul di satu audit tapi penting?
+4. Apa yang harus saya cek sendiri lebih dulu (urutkan dari yang paling berisiko)?
+Jangan menambahkan klaim baru tanpa sumber; kalau tidak yakin, katakan begitu.`;
+}

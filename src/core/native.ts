@@ -51,6 +51,9 @@ export const native = {
   writeJsonFile: (path: string, content: string) => call<void>("file_write_json", { path, content }),
   readJsonFile: (path: string) => call<string>("file_read_json", { path }),
   setWindowProfile: (profile: string) => call<void>("window_set_profile", { profile }),
+  writeTextFile: (path: string, content: string) => call<void>("file_write_text", { path, content }),
+  writeBase64File: (path: string, data: string) => call<void>("file_write_base64", { path, data }),
+  openPrintHtml: (html: string) => call<void>("open_print_html", { html }),
 };
 
 // ---------- Penyimpanan ----------

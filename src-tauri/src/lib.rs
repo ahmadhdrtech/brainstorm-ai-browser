@@ -72,6 +72,9 @@ pub fn run() {
             storage::open_data_dir,
             storage::file_write_json,
             storage::file_read_json,
+            storage::file_write_text,
+            storage::file_write_base64,
+            storage::open_print_html,
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan aplikasi");

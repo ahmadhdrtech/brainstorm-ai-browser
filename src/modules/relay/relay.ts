@@ -6,14 +6,15 @@
 // Semuanya semi-manual: app menyusun & menyalin teks, kamu yang menempel dan mengirim di situs AI.
 // (Id modul tetap "relay" supaya panel dan sesi lama tetap terbuka.)
 
-import { copyText } from "../../core/native";
 import { settings } from "../../core/settings";
 import { escapeHtml, icons } from "../../ui/icons";
 import { stampName, titleOf } from "../notes/notes";
+import { aiPaneOptions, mdCell, sendToAi, uid } from "../shared/send";
 import type { ModuleContext, ModuleDef, ModuleInstance } from "../types";
 import {
   buildAuditPrompt,
   claimCheckPrompt,
+  compareAuditsPrompt,
   DEFAULT_AUDIT,
   fillQuestion,
   QUESTION_GROUPS,
@@ -24,16 +25,27 @@ import {
 type ClaimStatus = "unchecked" | "verified" | "contradicted" | "unverifiable";
 type Tab = "discuss" | "claims" | "audit";
 
-interface Claim {
+export interface Claim {
   id: string;
   text: string;
   status: ClaimStatus;
   source: string;
   checkedBy: "" | "me" | "ai";
+  /** Nama file catatan yang ditautkan ke klaim ini. */
+  note?: string;
 }
 
-interface Session {
-  version: 2;
+/** Satu hasil audit. Satu sesi bisa diaudit beberapa AI berbeda. */
+export interface AuditRound {
+  id: string;
+  auditor: string;
+  pane: string | null;
+  result: string;
+  at: number;
+}
+
+export interface Session {
+  version: 3;
   title: string;
   topic: string;
   focus: string;
@@ -45,24 +57,23 @@ interface Session {
   audit: AuditOptions;
   auditPrompt: string;
   auditEdited: boolean;
-  auditResult: string;
+  audits: AuditRound[];
   conclusion: string;
   created: number;
 }
 
-const STATUS: [ClaimStatus, string][] = [
+export const STATUS: [ClaimStatus, string][] = [
   ["unchecked", "Belum dicek"],
   ["verified", "Terverifikasi"],
   ["contradicted", "Bertentangan"],
   ["unverifiable", "Tidak bisa diverifikasi"],
 ];
-const statusLabel = (s: string) => STATUS.find(([k]) => k === s)?.[1] ?? s;
+export const statusLabel = (s: string) => STATUS.find(([k]) => k === s)?.[1] ?? s;
 const h = escapeHtml;
-const uid = () => Math.random().toString(36).slice(2, 9);
 
 function blank(): Session {
   return {
-    version: 2,
+    version: 3,
     title: "",
     topic: "",
     focus: "",
@@ -74,16 +85,27 @@ function blank(): Session {
     audit: { ...DEFAULT_AUDIT },
     auditPrompt: "",
     auditEdited: false,
-    auditResult: "",
+    audits: [],
     conclusion: "",
     created: Date.now(),
   };
 }
 
-/** Sesi Relay lama (v0.1–v0.3) diubah ke format baru supaya tetap bisa dibuka. */
-function upgrade(raw: unknown): Session {
+/** Sesi lama diubah ke format terbaru supaya tetap bisa dibuka:
+ *  v1 (Relay, v0.1–v0.3) → v3; v2 (satu hasil audit, v0.4–v0.5) → v3 (beberapa ronde audit). */
+export function upgradeSession(raw: unknown): Session {
   const r = (raw ?? {}) as Record<string, unknown>;
-  if (r.version === 2) return { ...blank(), ...(r as Partial<Session>), audit: { ...DEFAULT_AUDIT, ...((r.audit as object) ?? {}) } };
+  if (r.version === 3) return { ...blank(), ...(r as Partial<Session>), audit: { ...DEFAULT_AUDIT, ...((r.audit as object) ?? {}) } };
+  if (r.version === 2) {
+    const { auditResult, ...rest } = r as Partial<Session> & { auditResult?: string };
+    return {
+      ...blank(),
+      ...rest,
+      version: 3,
+      audit: { ...DEFAULT_AUDIT, ...((r.audit as object) ?? {}) },
+      audits: auditResult?.trim() ? [{ id: uid(), auditor: "Auditor", pane: (r.auditPane as string) ?? null, result: auditResult, at: Number(r.created ?? Date.now()) }] : [],
+    };
+  }
   const steps = (r.steps as { answer?: string }[] | undefined) ?? [];
   return {
     ...blank(),
@@ -105,6 +127,9 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
   let saveTimer: number | undefined;
   let bulkOpen = false;
   let addingQuestion = false;
+  /** Daftar catatan (nama file → judul) untuk menautkan klaim. Dimuat saat tab Klaim dibuka. */
+  let notes: { name: string; title: string }[] = [];
+  let comparePane: string | null = null;
 
   const persistState = () => ctx.setState({ session: fileName || undefined, tab });
 
@@ -115,7 +140,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
 
   const saveNow = async () => {
     window.clearTimeout(saveTimer);
-    const has = s.topic.trim() || s.composer.trim() || s.claims.length || s.transcript.trim() || s.conclusion.trim();
+    const has = s.topic.trim() || s.composer.trim() || s.claims.length || s.transcript.trim() || s.conclusion.trim() || s.audits.length;
     if (!has) return;
     if (!fileName) {
       fileName = stampName("json", "riset-");
@@ -124,18 +149,11 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     await ctx.storage.write("relay", fileName, JSON.stringify(s, null, 2));
   };
 
-  const webPanes = () => ctx.app.listWebPanes();
   const paneLabel = (id: string | null) => {
-    const p = webPanes().find((x) => x.id === id);
+    const p = ctx.app.listAiPanes().find((x) => x.id === id);
     return p ? `panel ${p.number} (${p.title})` : "";
   };
-  const paneOptions = (selected: string | null) => {
-    const panes = webPanes();
-    const missing = selected && !panes.some((p) => p.id === selected);
-    return `<option value="">— pilih panel AI —</option>${missing ? `<option value="${selected}" selected>(panel tidak tampil)</option>` : ""}${panes
-      .map((p) => `<option value="${p.id}"${p.id === selected ? " selected" : ""}>Panel ${p.number} · ${h(p.title)}</option>`)
-      .join("")}`;
-  };
+  const paneOptions = (selected: string | null) => aiPaneOptions(ctx, selected);
 
   const regenAudit = () => {
     if (s.auditEdited) return;
@@ -144,15 +162,12 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     if (ta && document.activeElement !== ta) ta.value = s.auditPrompt;
   };
 
-  /** Salin teks, lalu pindah ke panel AI supaya tinggal Ctrl+V dan kirim. */
-  const sendTo = async (text: string, paneId: string | null) => {
-    if (!text.trim()) return ctx.app.toast("Belum ada teks untuk disalin");
-    await copyText(text);
-    const pane = webPanes().find((p) => p.id === paneId);
-    if (pane) {
-      ctx.app.focusPane(pane.id);
-      ctx.app.toast(`Disalin. Klik kolom chat di panel ${pane.number}, lalu Ctrl+V dan kirim.`);
-    } else ctx.app.toast("Disalin ke clipboard. Pilih panel AI supaya bisa langsung pindah.");
+  /** Kirim teks ke panel AI: panel Chat API langsung terisi, situs AI lewat clipboard. */
+  const sendTo = (text: string, paneId: string | null) => sendToAi(ctx, text, paneId);
+
+  const loadNotes = async () => {
+    const metas = (await ctx.storage.list("notes")).filter((m) => m.name.endsWith(".md")).slice(0, 200);
+    notes = await Promise.all(metas.map(async (m) => ({ name: m.name, title: titleOf(await ctx.storage.read("notes", m.name)) })));
   };
 
   // ------------------------------------------------------------------ render
@@ -188,7 +203,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       <label class="rl-label">Pertanyaan berikutnya</label>
       <textarea data-f="composer" rows="6" placeholder="Klik pertanyaan di atas untuk menambahkannya ke sini (boleh lebih dari satu), atau tulis sendiri. Edit dulu sebelum dikirim.">${h(s.composer)}</textarea>
       <div class="rl-actions">
-        <button class="btn primary" data-act="send-main">${icons.copy}Salin &amp; buka ${h(paneLabel(s.mainPane) || "panel AI")}</button>
+        <button class="btn primary" data-act="send-main">${icons.copy}Kirim ke ${h(paneLabel(s.mainPane) || "panel AI")}</button>
         <button class="btn" data-act="clear-composer">Kosongkan</button>
       </div>
       <p class="relay-help">Tips: setelah AI menjawab, pakai <b>Daftar klaim</b> lalu tempel hasilnya di tab <b>Klaim</b>. Klaim yang meragukan bisa kamu cek sendiri dengan tombol <b>Cari sendiri</b>.</p>`;
@@ -221,7 +236,15 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
               <button class="btn small" data-act="claim-ask" title="Minta AI diskusi melacak sumber klaim ini">Tanya AI</button>
               <button class="btn small" data-act="claim-search" title="Buka pencarian Google di panel baru">Cari sendiri</button>
               <button class="icon-btn danger" data-act="claim-del" title="Hapus">${icons.trash}</button>
-            </div></div>`
+            </div>
+            <div class="rl-inline wrap claim-note">${
+              c.note
+                ? `<button class="btn small" data-act="note-open" title="Buka catatan di panel baru">${icons.note}${h(notes.find((n) => n.name === c.note)?.title ?? c.note)}</button>
+                   <button class="btn small" data-act="note-unlink" title="Lepas tautan (catatannya tidak dihapus)">Lepas</button>`
+                : `<select data-c="note" title="Tautkan klaim ke catatan"><option value="">Tautkan ke catatan…</option><option value="__new">+ Catatan baru dari klaim ini</option>${notes
+                    .map((n) => `<option value="${h(n.name)}">${h(n.title)}</option>`)
+                    .join("")}</select>`
+            }</div></div>`
               )
               .join("")
           : '<p class="muted small">Belum ada klaim. Catat klaim penting dari diskusi supaya bisa dicek satu per satu.</p>'
@@ -245,15 +268,36 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       </div>
       <label class="rl-label">Prompt audit ${s.auditEdited ? '<button class="btn small" data-act="audit-reset">Kembalikan otomatis</button>' : ""}</label>
       <textarea data-f="auditPrompt" rows="7" spellcheck="false" class="mono">${h(s.auditPrompt)}</textarea>
-      <div class="rl-actions"><button class="btn primary" data-act="send-audit">${icons.copy}Salin &amp; buka ${h(paneLabel(s.auditPane) || "panel auditor")}</button></div>
-      <label class="rl-label">Hasil audit</label>
-      <textarea data-f="auditResult" rows="5" placeholder="Tempel jawaban auditor di sini">${h(s.auditResult)}</textarea>
+      <div class="rl-actions"><button class="btn primary" data-act="send-audit">${icons.copy}Kirim ke ${h(paneLabel(s.auditPane) || "panel auditor")}</button></div>
+      <div class="rl-inline wrap"><label class="rl-label">Hasil audit <span class="count">${s.audits.length}</span></label><span class="spacer"></span>
+        <button class="btn small" data-act="round-add">${icons.plus}Hasil dari AI lain</button></div>
+      <div class="audit-rounds">${
+        s.audits.length
+          ? s.audits
+              .map(
+                (r, i) => `<div class="audit-round" data-round="${r.id}">
+            <div class="rl-inline"><span class="rl-num">A${i + 1}</span><input data-r="auditor" value="${h(r.auditor)}" placeholder="Nama auditor, misalnya Perplexity"/>
+              <span class="muted small">${new Date(r.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</span>
+              <button class="icon-btn danger" data-act="round-del" title="Hapus hasil audit ini">${icons.trash}</button></div>
+            <textarea data-r="result" rows="5" placeholder="Tempel jawaban auditor di sini">${h(r.result)}</textarea></div>`
+              )
+              .join("")
+          : '<p class="muted small">Belum ada hasil audit. Setelah menekan tombol kirim di atas, tempat untuk menempel jawaban auditor muncul di sini. Kamu bisa minta beberapa AI mengaudit sesi yang sama, lalu membandingkan hasilnya.</p>'
+      }</div>
+      ${
+        s.audits.filter((r) => r.result.trim()).length >= 2
+          ? `<div class="rl-inline wrap"><label class="rl-label">Bandingkan hasil audit</label><select data-f="comparePane">${paneOptions(comparePane)}</select>
+               <button class="btn" data-act="compare-audits">${icons.copy}Kirim ke panel AI</button></div>
+             <p class="muted small">AI pembanding merangkum temuan yang disepakati, yang diperdebatkan, dan yang perlu kamu cek dulu.</p>`
+          : ""
+      }
       <label class="rl-label">Kesimpulan saya</label>
       <textarea data-f="conclusion" rows="4" placeholder="Apa yang kamu yakini setelah diskusi dan audit, dan apa yang masih perlu dicek">${h(s.conclusion)}</textarea>`;
   }
 
   async function render(): Promise<void> {
     const sessions = (await ctx.storage.list("relay")).filter((m) => m.name.endsWith(".json")).slice(0, 60);
+    if (tab === "claims") await loadNotes();
     const body = tab === "discuss" ? renderDiscuss() : tab === "claims" ? renderClaims() : renderAudit();
     const scroll = root.querySelector(".relay-scroll")?.scrollTop ?? 0;
     root.innerHTML = `
@@ -265,6 +309,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
             ${sessions.map((m) => `<option value="${h(m.name)}"${m.name === fileName ? " selected" : ""}>${h(m.name.replace(/^(relay|riset)-|\.json$/g, ""))}</option>`).join("")}
           </select>
           <button class="icon-btn" data-act="new" title="Sesi baru">${icons.plus}</button>
+          <button class="icon-btn" data-act="report" title="Buat laporan dari sesi ini (modul Dokumentasi)">${icons.report}</button>
           <button class="icon-btn" data-act="export" title="Ekspor ke Catatan">${icons.save}</button>
         </div>
         <div class="rl-tabs">
@@ -280,7 +325,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
 
   const load = async (name: string) => {
     try {
-      s = upgrade(JSON.parse(await ctx.storage.read("relay", name)));
+      s = upgradeSession(JSON.parse(await ctx.storage.read("relay", name)));
       fileName = name;
       persistState();
     } catch {
@@ -295,7 +340,15 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
   root.addEventListener("input", (e) => {
     const t = e.target as HTMLInputElement & HTMLTextAreaElement;
     const f = t.dataset.f as keyof Session | undefined;
-    if (f && ["title", "topic", "focus", "composer", "transcript", "auditResult", "conclusion"].includes(f)) {
+    if (t.dataset.r) {
+      const r = s.audits.find((x) => x.id === t.closest<HTMLElement>("[data-round]")?.dataset.round);
+      if (!r) return;
+      if (t.dataset.r === "auditor") r.auditor = t.value;
+      else r.result = t.value;
+      save();
+      return;
+    }
+    if (f && ["title", "topic", "focus", "composer", "transcript", "conclusion"].includes(f)) {
       (s as unknown as Record<string, string>)[f] = t.value;
       if (f === "topic" || f === "transcript") regenAudit();
     } else if (f === "auditPrompt") {
@@ -313,6 +366,15 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
   root.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement & HTMLSelectElement;
     if (t.classList.contains("rl-sessions") && t.value) return void saveNow().then(() => load(t.value));
+    if (t.dataset.f === "comparePane") {
+      comparePane = t.value || null;
+      return;
+    }
+    if (t.dataset.c === "note" && t.value) {
+      const c = claimOf(t);
+      if (c) void linkNote(c, t.value);
+      return;
+    }
     if (t.dataset.f === "mainPane" || t.dataset.f === "auditPane") {
       s[t.dataset.f] = t.value || null;
       void render();
@@ -408,9 +470,39 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       case "claim-search":
         if (c?.text.trim()) ctx.app.openBeside(ctx.paneId, `https://www.google.com/search?q=${encodeURIComponent(c.text.trim())}`);
         return;
-      case "send-audit":
+      case "send-audit": {
         regenAudit();
-        return sendTo(s.auditPrompt, s.auditPane);
+        await sendTo(s.auditPrompt, s.auditPane);
+        // Siapkan tempat menempel jawaban auditor ini (kalau belum ada ronde kosong untuk panel yang sama).
+        const last = s.audits[s.audits.length - 1];
+        if (!(last && !last.result.trim() && last.pane === s.auditPane)) {
+          s.audits.push({ id: uid(), auditor: ctx.app.listAiPanes().find((p) => p.id === s.auditPane)?.title ?? "Auditor", pane: s.auditPane, result: "", at: Date.now() });
+        }
+        break;
+      }
+      case "round-add":
+        s.audits.push({ id: uid(), auditor: "", pane: null, result: "", at: Date.now() });
+        break;
+      case "round-del": {
+        const id = btn.closest<HTMLElement>("[data-round]")?.dataset.round;
+        const r = s.audits.find((x) => x.id === id);
+        if (r?.result.trim() && !confirm("Hapus hasil audit ini?")) return;
+        s.audits = s.audits.filter((x) => x.id !== id);
+        break;
+      }
+      case "compare-audits":
+        return sendTo(compareAuditsPrompt(s.topic, s.audits.filter((r) => r.result.trim())), comparePane);
+      case "note-open":
+        if (c?.note) ctx.app.openModuleBeside(ctx.paneId, "notes", { open: c.note, preview: true });
+        return;
+      case "note-unlink":
+        if (c) delete c.note;
+        break;
+      case "report":
+        await saveNow();
+        if (!fileName) return ctx.app.toast("Sesi masih kosong");
+        ctx.app.openModuleBeside(ctx.paneId, "report", { fromRelay: fileName });
+        return;
       case "audit-reset":
         s.auditEdited = false;
         regenAudit();
@@ -431,18 +523,41 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     void render();
   });
 
+  const linkNote = async (c: Claim, value: string) => {
+    if (value === "__new") {
+      const name = stampName("md");
+      const body = [
+        `# Klaim: ${c.text.trim().slice(0, 80) || "tanpa teks"}`,
+        "",
+        `> ${c.text.trim().replace(/\n/g, "\n> ")}`,
+        "",
+        `- **Status:** ${statusLabel(c.status)}`,
+        `- **Sumber:** ${c.source.trim() || "-"}`,
+        `- **Dari sesi:** ${s.title.trim() || titleOf(s.topic)}`,
+        "",
+        "## Catatan pengecekan",
+        "",
+        "",
+      ].join("\n");
+      await ctx.storage.write("notes", name, body);
+      c.note = name;
+      ctx.app.toast("Catatan baru dibuat dan ditautkan");
+    } else c.note = value;
+    save();
+    await render();
+  };
+
   const exportToNotes = async () => {
     const title = s.title.trim() || titleOf(s.topic) || "Sesi riset";
     const lines = [`# ${title}`, "", "## Topik & tujuan", "", s.topic.trim() || "_(kosong)_", ""];
     if (s.claims.length) {
       lines.push("## Klaim", "", "| Klaim | Status | Sumber | Dicek oleh |", "|---|---|---|---|");
       for (const c of s.claims) {
-        const cell = (v: string) => v.replace(/\|/g, "\\|").replace(/\n/g, " ");
-        lines.push(`| ${cell(c.text)} | ${statusLabel(c.status)} | ${cell(c.source)} | ${c.checkedBy === "me" ? "Saya" : c.checkedBy === "ai" ? "AI" : ""} |`);
+        lines.push(`| ${mdCell(c.text)} | ${statusLabel(c.status)} | ${mdCell(c.source)} | ${c.checkedBy === "me" ? "Saya" : c.checkedBy === "ai" ? "AI" : ""} |`);
       }
       lines.push("");
     }
-    if (s.auditResult.trim()) lines.push(`## Hasil audit${s.auditPane ? ` (${paneLabel(s.auditPane)})` : ""}`, "", s.auditResult.trim(), "");
+    for (const r of s.audits.filter((x) => x.result.trim())) lines.push(`## Hasil audit: ${r.auditor.trim() || "auditor"}`, "", r.result.trim(), "");
     if (s.conclusion.trim()) lines.push("## Kesimpulan", "", s.conclusion.trim(), "");
     if (s.transcript.trim()) lines.push("## Transkrip diskusi", "", s.transcript.trim(), "");
     await ctx.storage.write("notes", stampName("md"), lines.join("\n"));

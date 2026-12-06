@@ -125,6 +125,66 @@ pub fn file_read_json(path: String) -> Result<String, String> {
     Ok(text)
 }
 
+/// Path ekspor dipilih pengguna lewat dialog simpan; ekstensinya dibatasi.
+fn export_path(path: &str, allowed: &[&str]) -> Result<PathBuf, String> {
+    let p = PathBuf::from(path);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if allowed.contains(&ext.as_str()) {
+        Ok(p)
+    } else {
+        Err(format!("jenis file tidak didukung untuk ekspor: .{ext}"))
+    }
+}
+
+/// Ekspor teks (Markdown, HTML, SVG, CSV, TXT) ke file yang dipilih pengguna.
+#[tauri::command]
+pub fn file_write_text(path: String, content: String) -> Result<(), String> {
+    let p = export_path(&path, &["md", "markdown", "html", "htm", "txt", "svg", "csv"])?;
+    fs::write(p, content).map_err(|e| e.to_string())
+}
+
+/// Ekspor file biner (DOCX, PNG) yang dikirim frontend sebagai base64.
+#[tauri::command]
+pub fn file_write_base64(path: String, data: String) -> Result<(), String> {
+    use base64::Engine;
+    let p = export_path(&path, &["docx", "png"])?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .map_err(|e| format!("data tidak valid: {e}"))?;
+    fs::write(p, bytes).map_err(|e| e.to_string())
+}
+
+/// Buka dokumen HTML di browser default supaya bisa dicetak atau disimpan sebagai PDF
+/// (Ctrl+P → "Save as PDF" / "Microsoft Print to PDF"). File sementara disimpan di cache app.
+#[tauri::command]
+pub fn open_print_html(app: AppHandle, html: String) -> Result<(), String> {
+    let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("print");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Bersihkan file cetak lama (lebih dari sehari).
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for e in entries.flatten() {
+            let old = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .is_some_and(|age| age.as_secs() > 86_400);
+            if old {
+                let _ = fs::remove_file(e.path());
+            }
+        }
+    }
+    let stamp = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let file = dir.join(format!("laporan-{stamp}.html"));
+    fs::write(&file, html).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(file.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn workspace_load(app: AppHandle, window: String) -> Result<Option<String>, String> {
     let path = windows_dir(&app)?.join(format!("{}.json", valid_window_id(&window)?));
