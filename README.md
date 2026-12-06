@@ -8,6 +8,29 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 
 > **Prinsip utama: kamu tetap pengguna manual.** Brainstorm AI tidak pernah mengetik, mengirim, atau membaca isi chat di situs AI secara otomatis. App hanya menata tampilan, menyusun pertanyaan, dan menyalinnya ke clipboard. Kamu sendiri yang menempel dan menekan kirim. Ini sengaja, karena kebanyakan platform AI melarang akses otomatis (bot/script) ke layanan chat mereka.
 
+## Daftar isi
+
+- [Fitur](#fitur)
+- [Tampilan](#tampilan)
+  - [Alur riset](#alur-riset)
+  - [Keyboard](#keyboard)
+  - [Workspace & pengaturan](#workspace--pengaturan)
+- [Kebutuhan perangkat](#kebutuhan-perangkat)
+- [Instalasi](#instalasi)
+  - [Pengguna](#pengguna)
+  - [Developer (build sendiri)](#developer-build-sendiri)
+- [Cara pakai singkat](#cara-pakai-singkat)
+  - [Diskusi & Audit](#diskusi--audit)
+- [Data & privasi](#data--privasi)
+- [Batasan yang diketahui](#batasan-yang-diketahui)
+- [Tanggung jawab pengguna](#tanggung-jawab-pengguna)
+- [Merek dagang & afiliasi](#merek-dagang--afiliasi)
+- [Keamanan](#keamanan)
+- [Rencana & kontribusi](#rencana--kontribusi)
+- [Struktur kode](#struktur-kode)
+- [Dukung pengembang](#dukung-pengembang)
+- [Lisensi](#lisensi)
+
 ---
 
 ## Fitur
