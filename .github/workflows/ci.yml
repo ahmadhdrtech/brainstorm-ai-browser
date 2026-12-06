@@ -1,0 +1,44 @@
+# Cek otomatis setiap push dan pull request: TypeScript, build frontend,
+# lalu kompilasi Rust di Windows (termasuk kode khusus Windows) dan unit test.
+name: Cek
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vite build
+
+      - name: Clippy (Windows)
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Unit test
+        working-directory: src-tauri
+        run: cargo test
