@@ -44,6 +44,11 @@ fn collection_dir(app: &AppHandle, collection: &str) -> Result<PathBuf, String> 
     Ok(dir)
 }
 
+/// Dipakai sinkron Drive: nama file dari Drive hanya diterima kalau lolos aturan yang sama.
+pub fn is_safe_name(name: &str) -> bool {
+    safe_name(name).is_ok()
+}
+
 /// Nama file harus sederhana: tanpa folder, tanpa "..", berakhiran .md atau .json.
 fn safe_name(name: &str) -> Result<&str, String> {
     let ok_ext = name.ends_with(".md") || name.ends_with(".json");
@@ -248,14 +253,31 @@ pub fn doc_write(app: AppHandle, collection: String, name: String, content: Stri
 /// Tidak menghapus permanen: file dipindah ke folder trash.
 #[tauri::command]
 pub fn doc_trash(app: AppHandle, collection: String, name: String) -> Result<(), String> {
-    let src = collection_dir(&app, &collection)?.join(safe_name(&name)?);
-    let trash = root(&app)?.join("trash");
+    move_to_trash(&app, &collection, &name)
+}
+
+pub fn move_to_trash(app: &AppHandle, collection: &str, name: &str) -> Result<(), String> {
+    let src = collection_dir(app, collection)?.join(safe_name(name)?);
+    let trash = root(app)?.join("trash");
     fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
     let stamp = std::time::SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
     fs::rename(src, trash.join(format!("{stamp}-{collection}-{name}"))).map_err(|e| e.to_string())
+}
+
+/// Buka teks lisensi pihak ketiga yang ikut terpasang (resource bundel).
+#[tauri::command]
+pub fn open_licenses(app: AppHandle) -> Result<(), String> {
+    let path = app
+        .path()
+        .resolve("THIRD_PARTY_LICENSES.txt", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| e.to_string())?;
+    if !path.exists() {
+        return Err("file lisensi tidak ditemukan".into());
+    }
+    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

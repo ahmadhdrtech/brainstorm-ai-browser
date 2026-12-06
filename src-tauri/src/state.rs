@@ -101,7 +101,7 @@ impl AppState {
         }
     }
 
-    fn with_settings<T>(&self, f: impl FnOnce(&Value) -> T) -> T {
+    pub fn with_settings<T>(&self, f: impl FnOnce(&Value) -> T) -> T {
         f(&self.settings.lock().unwrap())
     }
 

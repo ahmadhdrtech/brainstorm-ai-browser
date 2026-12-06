@@ -1,4 +1,7 @@
+mod ai;
+mod drive;
 mod panes;
+mod secrets;
 mod state;
 mod storage;
 mod win;
@@ -12,9 +15,25 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let handle = app.handle().clone();
             app.manage(AppState::load(&handle));
+            app.manage(ai::AiState::new());
+            app.manage(drive::DriveState::new());
+
+            // Updater hanya aktif kalau build ini punya kunci publik (build resmi dari GitHub Actions).
+            let has_updater = app
+                .config()
+                .plugins
+                .0
+                .get("updater")
+                .and_then(|u| u.get("pubkey"))
+                .and_then(|k| k.as_str())
+                .is_some_and(|k| !k.trim().is_empty());
+            if has_updater {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             state::rotate_guest_profile(&handle);
 
             // Saat dibuka: pulihkan window terakhir, atau mulai bersih (sesuai Pengaturan).
@@ -75,6 +94,18 @@ pub fn run() {
             storage::file_write_text,
             storage::file_write_base64,
             storage::open_print_html,
+            secrets::api_key_set,
+            secrets::api_key_clear,
+            secrets::api_key_status,
+            ai::api_chat_start,
+            ai::api_chat_cancel,
+            ai::api_models,
+            drive::drive_status,
+            drive::drive_connect,
+            drive::drive_cancel_connect,
+            drive::drive_disconnect,
+            drive::drive_sync,
+            storage::open_licenses,
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan aplikasi");

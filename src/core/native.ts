@@ -2,6 +2,7 @@
 // semua perintah panel jadi no-op dan penyimpanan memakai localStorage, supaya UI
 // tetap bisa dicoba.
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export interface Bounds {
   x: number;
@@ -55,6 +56,78 @@ export const native = {
   writeBase64File: (path: string, data: string) => call<void>("file_write_base64", { path, data }),
   openPrintHtml: (html: string) => call<void>("open_print_html", { html }),
 };
+
+// ---------- Chat API ----------
+export type ApiProvider = "gemini" | "deepseek" | "openrouter" | "custom";
+
+export interface ApiChatRequest {
+  id: string;
+  provider: ApiProvider;
+  model: string;
+  baseUrl?: string;
+  system?: string;
+  messages: { role: "user" | "assistant"; content: string }[];
+  webSearch: boolean;
+}
+
+export interface ApiChatEvent {
+  id: string;
+  kind: "delta" | "reasoning" | "source" | "usage" | "done" | "cancelled" | "error";
+  text?: string;
+  title?: string;
+  url?: string;
+  input?: number;
+  output?: number;
+}
+
+const desktopOnly = () => Promise.reject(new Error("Chat API hanya berjalan di aplikasi desktop"));
+
+export const api = {
+  /** Penyedia yang sudah punya API key tersimpan (isi key tidak pernah dikirim ke sini). */
+  keyStatus: () => (inTauri ? invoke<Record<string, boolean>>("api_key_status") : Promise.resolve({} as Record<string, boolean>)),
+  setKey: (provider: ApiProvider, key: string) => (inTauri ? invoke<void>("api_key_set", { provider, key }) : desktopOnly()),
+  clearKey: (provider: ApiProvider) => call<void>("api_key_clear", { provider }),
+  models: (provider: ApiProvider, baseUrl?: string) => (inTauri ? invoke<string[]>("api_models", { provider, baseUrl }) : desktopOnly()),
+  start: (req: ApiChatRequest) => (inTauri ? invoke<void>("api_chat_start", { req }) : desktopOnly()),
+  cancel: (id: string) => call<void>("api_chat_cancel", { id }),
+  onEvent: (handler: (e: ApiChatEvent) => void): Promise<UnlistenFn> =>
+    inTauri ? listen<ApiChatEvent>("api-chat", (e) => handler(e.payload)) : Promise.resolve(() => {}),
+};
+
+// ---------- Sinkron Google Drive ----------
+export interface DriveStatus {
+  connected: boolean;
+  account: string;
+  /** Ada client OAuth yang bisa dipakai (milik sendiri di Pengaturan, atau bawaan build). */
+  hasClient: boolean;
+  builtinClient: boolean;
+  syncing: boolean;
+}
+
+export interface SyncReport {
+  uploaded: number;
+  downloaded: number;
+  deletedRemote: number;
+  deletedLocal: number;
+  conflicts: string[];
+  errors: string[];
+}
+
+export const drive = {
+  status: () =>
+    inTauri
+      ? invoke<DriveStatus>("drive_status")
+      : Promise.resolve<DriveStatus>({ connected: false, account: "", hasClient: false, builtinClient: false, syncing: false }),
+  connect: () => (inTauri ? invoke<string>("drive_connect") : desktopOnly()),
+  cancelConnect: () => call<void>("drive_cancel_connect"),
+  disconnect: () => call<void>("drive_disconnect"),
+  sync: () => (inTauri ? invoke<SyncReport>("drive_sync") : desktopOnly()),
+  onProgress: (handler: (p: { phase: string; done: number; total: number }) => void): Promise<UnlistenFn> =>
+    inTauri ? listen<{ phase: string; done: number; total: number }>("drive-sync", (e) => handler(e.payload)) : Promise.resolve(() => {}),
+};
+
+/** Buka file lisensi pihak ketiga yang ikut terpasang bersama app. */
+export const openLicenses = () => call<void>("open_licenses");
 
 // ---------- Penyimpanan ----------
 const LS = "brainstorm:";

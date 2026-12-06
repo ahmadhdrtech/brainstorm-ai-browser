@@ -34,7 +34,36 @@ export interface Settings {
   keymap: Keymap;
   /** Pertanyaan buatan sendiri untuk bank pertanyaan di Diskusi & Audit. */
   questions: { id: string; label: string; text: string }[];
+  /** Panel Chat API. API key TIDAK disimpan di sini, tapi di Windows Credential Manager. */
+  api: ApiSettings;
+  /** Sinkron Google Drive. Token login TIDAK disimpan di sini. */
+  drive: DriveSettings;
+  /** Cek pembaruan app otomatis saat dibuka. */
+  autoUpdate: boolean;
 }
+
+export interface ApiSettings {
+  provider: "gemini" | "deepseek" | "openrouter" | "custom";
+  models: { gemini: string; deepseek: string; openrouter: string; custom: string };
+  customBaseUrl: string;
+  customName: string;
+  /** Instruksi sistem default untuk percakapan baru. */
+  system: string;
+}
+
+export interface DriveSettings {
+  /** Client ID OAuth "Desktop app" milik sendiri (kosong = pakai bawaan build, kalau ada). */
+  clientId: string;
+  clientSecret: string;
+  /** Sinkron otomatis saat app dibuka dan setiap beberapa menit. */
+  auto: boolean;
+  /** Email akun yang terhubung (hanya untuk ditampilkan). */
+  account: string;
+  lastSync: number;
+}
+
+export const DEFAULT_SYSTEM_PROMPT =
+  "Jawab dalam bahasa Indonesia yang jelas. Bedakan fakta yang kamu yakini, perkiraan, dan hal yang perlu dicek. Sertakan sumber (link) bila ada, dan katakan terus terang kalau kamu tidak tahu.";
 
 export const BUILTIN_PROFILES: Profile[] = [
   { id: "guest", name: "Tamu", color: "#9aa0a6", passwordSave: false },
@@ -54,6 +83,15 @@ export function defaultSettings(): Settings {
     popups: "auto",
     keymap: structuredClone(DEFAULT_KEYMAP),
     questions: [],
+    api: {
+      provider: "gemini",
+      models: { gemini: "gemini-3.5-flash", deepseek: "deepseek-flash", openrouter: "openrouter/auto", custom: "" },
+      customBaseUrl: "http://localhost:11434/v1",
+      customName: "Server lokal",
+      system: DEFAULT_SYSTEM_PROMPT,
+    },
+    drive: { clientId: "", clientSecret: "", auto: true, account: "", lastSync: 0 },
+    autoUpdate: true,
   };
 }
 
@@ -64,6 +102,8 @@ function merge(raw: unknown): Settings {
   const s = { ...d, ...(raw as Partial<Settings>) };
   s.keymap = { ...d.keymap, ...(s.keymap ?? {}) };
   s.autoZoom = { ...d.autoZoom, ...(s.autoZoom ?? {}) };
+  s.api = { ...d.api, ...(s.api ?? {}), models: { ...d.api.models, ...(s.api?.models ?? {}) } };
+  s.drive = { ...d.drive, ...(s.drive ?? {}) };
   delete (s as { zoom?: unknown }).zoom; // zoom per situs (v0.2) diganti zoom otomatis
   if (!s.profiles?.some((p) => p.id === "default")) s.profiles = [d.profiles[0], ...(s.profiles ?? [])];
   if (!Array.isArray(s.sites) || s.sites.length === 0) s.sites = d.sites;

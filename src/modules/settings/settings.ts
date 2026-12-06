@@ -8,9 +8,10 @@ import { inTauri, native } from "../../core/native";
 import { BUILTIN_PROFILES, settings, type Settings } from "../../core/settings";
 import { escapeHtml, icons } from "../../ui/icons";
 import { MODULES } from "../registry";
+import { handleClick, handleInput, hydrate, renderAbout, renderApi, renderSync, submitApiKey } from "./extra";
 import type { ModuleContext, ModuleDef, ModuleInstance } from "../types";
 
-type SectionId = "umum" | "profil" | "password" | "situs" | "izin" | "data" | "shortcut" | "cadangan";
+type SectionId = "umum" | "profil" | "password" | "situs" | "izin" | "data" | "shortcut" | "api" | "sync" | "cadangan" | "about";
 
 const SECTIONS: [SectionId, string][] = [
   ["umum", "Umum"],
@@ -20,7 +21,10 @@ const SECTIONS: [SectionId, string][] = [
   ["izin", "Izin situs"],
   ["data", "Data situs"],
   ["shortcut", "Shortcut"],
+  ["api", "Chat API"],
+  ["sync", "Sinkron Drive"],
   ["cadangan", "Ekspor & impor"],
+  ["about", "Tentang"],
 ];
 
 const PERMISSIONS: [string, string][] = [
@@ -80,9 +84,13 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       data: () => renderData(s),
       shortcut: () => renderShortcut(s),
       cadangan: () => renderCadangan(),
+      api: () => renderApi(s),
+      sync: () => renderSync(s),
+      about: () => renderAbout(s),
     };
     main.innerHTML = html[section]();
     main.scrollTop = 0;
+    void hydrate(section, main);
   }
 
   const startOptions = (selected: string) => {
@@ -287,7 +295,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       <p class="muted">Untuk pindah komputer, atau mencadangkan pengaturan sebelum mencoba-coba.</p>
       <section class="st-card">
         <h3>Ekspor</h3>
-        <p class="muted">Yang ikut: daftar profil (nama &amp; warna), situs AI, izin situs, zoom otomatis, shortcut, pertanyaan buatan sendiri, dan pengaturan lain. <b>Login, cookie, dan password tidak ikut</b>, karena dienkripsi oleh Windows dan hanya bisa dibuka di komputer ini.</p>
+        <p class="muted">Yang ikut: daftar profil (nama &amp; warna), situs AI, izin situs, zoom otomatis, shortcut, pertanyaan buatan sendiri, model Chat API, dan pengaturan lain. <b>Login, cookie, password, API key, dan akun Google Drive tidak ikut</b>, karena dienkripsi oleh Windows dan hanya bisa dibuka di komputer ini.</p>
         <label class="st-row st-check"><input type="checkbox" data-export-ws checked/> Sertakan workspace bernama</label>
         <button class="btn primary" data-act="export-settings">Ekspor ke file…</button>
       </section>
@@ -319,7 +327,9 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     const date = new Date().toISOString().slice(0, 10);
     const path = await saveDialog({ defaultPath: `brainstorm-ai-pengaturan-${date}.json`, filters: [{ name: "JSON", extensions: ["json"] }] });
     if (!path) return;
-    const data = { app: "brainstorm-ai", format: 1, exportedAt: new Date().toISOString(), settings: settings.current, workspaces };
+    // Data akun Google Drive (email, client secret) tidak ikut diekspor.
+    const exported = { ...settings.current, drive: { ...settings.current.drive, clientSecret: "", account: "", lastSync: 0 } };
+    const data = { app: "brainstorm-ai", format: 1, exportedAt: new Date().toISOString(), settings: exported, workspaces };
     try {
       await native.writeJsonFile(path, JSON.stringify(data, null, 2));
       ctx.app.toast("Pengaturan diekspor");
@@ -343,7 +353,9 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       }
       update((s) => {
         const incoming = data.settings as Partial<Settings>;
+        const keepDrive = s.drive;
         Object.assign(s, incoming);
+        s.drive = { ...keepDrive, clientId: incoming.drive?.clientId || keepDrive.clientId, auto: incoming.drive?.auto ?? keepDrive.auto };
       }, true);
       await settings.saveNow();
       ctx.app.toast("Pengaturan diimpor");
@@ -383,6 +395,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
 
   main.addEventListener("change", (e) => {
     const t = e.target as HTMLInputElement & HTMLSelectElement;
+    if (handleInput(e.target as HTMLInputElement & HTMLTextAreaElement)) return;
     if (t.name === "startup") return update((s) => (s.startup = t.value as Settings["startup"]));
     if (t.dataset.start !== undefined) return update((s) => (s.startPanes[Number(t.dataset.start)] = t.value));
     if (t.dataset.field === "popups") return update((s) => (s.popups = t.value as Settings["popups"]));
@@ -435,6 +448,8 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     const form = e.target as HTMLFormElement;
     const input = form.querySelector("input") as HTMLInputElement;
     switch (form.dataset.form) {
+      case "api-key":
+        return submitApiKey(form, ctx, renderMain);
       case "profile-add": {
         const name = input.value.trim();
         if (!name) return;
@@ -482,6 +497,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
     if (!btn) return;
     const act = btn.dataset.act!;
     const pid = profileIdOf(btn);
+    if (await handleClick(act, btn, main, ctx, renderMain)) return;
 
     switch (act) {
       case "export-settings":
