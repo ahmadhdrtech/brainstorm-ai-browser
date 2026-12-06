@@ -13,7 +13,7 @@ Status per v0.5.0. Urutan di bawah adalah usulan prioritas, bukan janji.
 - [ ] Rilis otomatis lewat GitHub Actions (`.github/workflows/release.yml`). Sudah disiapkan, tinggal push tag versi, misalnya `v0.5.0`.
 - [ ] **Code signing** installer supaya tidak muncul peringatan SmartScreen. Butuh sertifikat berbayar, atau Azure Trusted Signing.
 - [ ] **Auto-update** lewat plugin updater Tauri dan GitHub Releases.
-- [ ] Screenshot dan GIF demo di README.
+- [x] Screenshot dan GIF demo di README (`docs/images/`).
 - [x] Panduan kontribusi (CONTRIBUTING.md) dan template issue.
 - [x] PRIVACY.md, SECURITY.md, daftar lisensi pihak ketiga, dan pernyataan merek dagang/afiliasi.
 - [ ] Sertakan teks lisensi lengkap pustaka pihak ketiga di dalam installer, misalnya dengan `cargo about`. Lisensi MIT/Apache mewajibkan teksnya ikut saat membagikan file biner.

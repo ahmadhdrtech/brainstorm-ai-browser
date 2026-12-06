@@ -4,6 +4,8 @@ Browser desktop untuk riset dan brainstorming dengan banyak AI sekaligus: Claude
 
 Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 
+![Demo Brainstorm AI: membuka panel, mode navigasi, tukar panel, dan command palette](docs/images/demo.gif)
+
 > **Prinsip utama: kamu tetap pengguna manual.** Brainstorm AI tidak pernah mengetik, mengirim, atau membaca isi chat di situs AI secara otomatis. App hanya menata tampilan, menyusun pertanyaan, dan menyalinnya ke clipboard. Kamu sendiri yang menempel dan menekan kirim. Ini sengaja, karena kebanyakan platform AI melarang akses otomatis (bot/script) ke layanan chat mereka.
 
 ---
@@ -24,6 +26,43 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 - **Catatan** Markdown yang tersimpan sebagai file biasa.
 - **Zoom otomatis**: 100% saat satu panel, 80% saat layar terbagi.
 - **Pengaturan**: perilaku saat dibuka (lanjutkan sesi atau mulai bersih), situs AI, izin situs (mikrofon, kamera, notifikasi, dll.), hapus cookie per situs, popup login, dan shortcut.
+
+## Tampilan
+
+> Di semua gambar, isi situs AI diganti blok abu-abu (*tampilan situs AI (ilustrasi)*). Di app aslinya, panel itu menampilkan situs AI yang kamu buka, dengan akunmu sendiri.
+
+**Tampilan utama**: tiga situs AI dan modul Diskusi & Audit dalam satu jendela, disimpan sebagai workspace "Riset SEO Sekolah".
+
+![Tampilan utama](docs/images/01-tampilan-utama.png)
+
+### Alur riset
+
+![Alur riset: Diskusi, Klaim, Audit, Kesimpulan](docs/images/alur-riset.png)
+
+| 1 · Diskusi | 2 · Klaim | 3 · Audit |
+|---|---|---|
+| ![Tab Diskusi](docs/images/07-diskusi.png) | ![Tab Klaim](docs/images/08-klaim.png) | ![Tab Audit](docs/images/09-audit.png) |
+| Pilih pertanyaan dari bank pertanyaan, lalu salin ke panel AI. | Cek klaim satu per satu; warna kiri menunjukkan statusnya. | Prompt audit untuk AI lain, dibuat otomatis dari transkrip. |
+
+| Analisis (ACH) | Catatan |
+|---|---|
+| ![Matriks analisis hipotesis](docs/images/10-analisis.png) | ![Catatan Markdown](docs/images/11-catatan.png) |
+
+### Keyboard
+
+![Peta navigasi keyboard](docs/images/navigasi-keyboard.png)
+
+| Mode navigasi (`Esc Esc`) | Isi cepat (`Ctrl+T`) |
+|---|---|
+| ![Mode navigasi](docs/images/04-mode-navigasi.png) | ![Isi cepat](docs/images/03-isi-cepat.png) |
+| **Command palette (`Ctrl+K`)** | **Pilih panel untuk layout (`Ctrl+Alt+2`)** |
+| ![Command palette](docs/images/02-command-palette.png) | ![Pilih layout](docs/images/06-pilih-layout.png) |
+
+### Workspace & pengaturan
+
+| Workspace (`Ctrl+Alt+W`) | Profil | Shortcut |
+|---|---|---|
+| ![Workspace](docs/images/05-workspace.png) | ![Pengaturan profil](docs/images/13-pengaturan-profil.png) | ![Pengaturan shortcut](docs/images/12-pengaturan-shortcut.png) |
 
 ## Kebutuhan perangkat
 
