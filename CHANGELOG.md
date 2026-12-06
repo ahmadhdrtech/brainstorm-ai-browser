@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.0
+- **Chat API**: chat lewat API resmi Gemini (dengan Grounding with Google Search), DeepSeek, OpenRouter (dengan web search), atau server OpenAI-compatible seperti Ollama dan LM Studio.
+  - Jawaban di-stream dan bisa dihentikan.
+  - Proses berpikir model dan daftar sumber ditampilkan.
+  - Percakapan tersimpan.
+  - API key disimpan di Windows Credential Manager.
+- **Perbandingan**: tabel keputusan berbobot. Bobot dan skor 1–5, kriteria wajib, total %, peringkat, kriteria pembeda, serta prompt minta AI menilai atau mengkritik.
+- **Dokumentasi**: susun sesi riset, analisis, perbandingan, dan catatan menjadi laporan, lalu rapikan dengan AI. Ekspor ke Word (.docx), PDF (lewat dialog cetak), HTML, dan Markdown.
+- **Visualisasi**: peta pikiran dari outline, catatan, sesi, analisis, atau perbandingan. Tata letak dua sisi atau ke kanan, cabang bisa dilipat, peta bisa digeser dan di-zoom. Ekspor ke PNG/SVG.
+- **Diskusi & Audit**:
+  - Beberapa ronde audit dari AI berbeda, dengan prompt untuk membandingkan hasil audit.
+  - Klaim bisa ditautkan ke catatan.
+  - Tombol "buat laporan".
+  - Panel Chat API bisa dipilih sebagai tujuan, dan pertanyaan langsung masuk ke kolom ketiknya.
+  - Sesi lama otomatis dikonversi.
+- **Sinkron Google Drive**: OAuth desktop di browser default (loopback + PKCE), izin `drive.file`. Sinkron dua arah dengan salinan konflik; file yang dihapus dipindah ke trash. Bisa otomatis tiap 10 menit.
+- **Pembaruan otomatis**: lewat GitHub Releases dengan verifikasi tanda tangan (aktif setelah kunci disiapkan, lihat `scripts/setup-updater.mjs`).
+- **Lisensi pihak ketiga** lengkap ikut terpasang, dan bisa dibuka dari Pengaturan → Tentang. Teksnya dibuat otomatis oleh `scripts/gen-licenses.py`.
+- Pengaturan: bagian Chat API, Sinkron Drive, dan Tentang. Ekspor pengaturan tidak lagi menyertakan data akun.
+- GitHub Actions:
+  - Cek otomatis di Windows setiap push (TypeScript, build, clippy, unit test).
+  - Installer uji coba bisa dibuat manual dari tab Actions.
+  - Perbaikan checkout untuk repo berformat SHA-256.
+- README: daftar isi, screenshot, GIF demo, dan diagram.
+
 ## 0.5.0
 - **Workspace bernama** (`Ctrl+Alt+W`): simpan susunan & isi panel, buka di jendela ini atau di jendela baru, perbarui, hapus.
 - **Analisis**: matriks hipotesis tandingan (ACH) dengan skor ketidakkonsistenan berbobot kredibilitas, penanda bukti tidak diagnostik, impor klaim dari Diskusi & Audit, minta AI mengkritik matriks, ekspor ke Catatan.

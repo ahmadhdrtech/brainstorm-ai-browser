@@ -22,6 +22,8 @@ interface Msg {
   content: string;
   reasoning?: string;
   sources?: { title: string; url: string }[];
+  /** HTML widget "Search Suggestions" dari Google (wajib ditampilkan bersama jawaban ber-grounding). */
+  searchWidget?: string;
   model?: string;
   error?: string;
   at: number;
@@ -92,6 +94,7 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
       <div class="ac-body md"></div>
       ${m.error ? `<div class="ac-error">${h(m.error)}</div>` : ""}
       ${sources}
+      ${m.searchWidget ? `<iframe class="ac-search-widget" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Saran penelusuran Google" srcdoc="${h(`<base target="_blank">${m.searchWidget}`)}"></iframe>` : ""}
       <div class="ac-actions">${m.model ? `<span class="muted small">${h(m.model)}</span>` : ""}<span class="spacer"></span>
         ${m.error ? `<button class="btn small" data-act="retry">${icons.reload}Coba lagi</button>` : ""}
         <button class="icon-btn" data-act="copy" title="Salin jawaban">${icons.copy}</button>
@@ -213,6 +216,9 @@ function create(root: HTMLElement, ctx: ModuleContext): ModuleInstance {
         break;
       case "source":
         if (e.url && !m.sources?.some((s) => s.url === e.url)) (m.sources ??= []).push({ title: e.title || e.url, url: e.url });
+        break;
+      case "searchWidget":
+        m.searchWidget = e.text;
         break;
       case "usage":
         // Sebagian penyedia mengirim total kumulatif di setiap chunk: simpan nilai terakhir.

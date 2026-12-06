@@ -1,6 +1,12 @@
 # Build installer Windows dan buat draft rilis di GitHub setiap kali tag versi di-push.
-#   git tag v0.4.0 && git push origin v0.4.0
+#   git tag v0.6.0 && git push origin v0.6.0
 # Draft rilisnya bisa dicek dulu di tab Releases sebelum dipublikasikan.
+#
+# Secret opsional (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+#       → installer ditandatangani untuk pembaruan otomatis + latest.json (lihat scripts/setup-updater.mjs)
+#   BRAINSTORM_GOOGLE_CLIENT_ID, BRAINSTORM_GOOGLE_CLIENT_SECRET
+#       → client OAuth bawaan untuk Sinkron Google Drive (lihat docs/google-drive.md)
 name: Rilis Windows
 
 on:
@@ -13,6 +19,9 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      # Dipakai untuk memilih langkah build di bawah (secret tidak bisa dipakai langsung di `if`).
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
     steps:
       # Repo ini memakai format objek SHA-256, yang belum didukung actions/checkout.
       - name: Checkout (SHA-256)
@@ -38,9 +47,38 @@ jobs:
 
       - run: npm ci
 
-      - uses: tauri-apps/tauri-action@v0
+      # Teks lisensi pihak ketiga yang ikut terpasang bersama app, selalu sesuai dependensi terbaru.
+      - name: Lisensi pihak ketiga
+        run: python scripts/gen-licenses.py
+
+      - name: Build & rilis (ditandatangani untuk auto-update)
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          BRAINSTORM_GOOGLE_CLIENT_ID: ${{ secrets.BRAINSTORM_GOOGLE_CLIENT_ID }}
+          BRAINSTORM_GOOGLE_CLIENT_SECRET: ${{ secrets.BRAINSTORM_GOOGLE_CLIENT_SECRET }}
+        with:
+          args: --config src-tauri/tauri.updater.conf.json
+          includeUpdaterJson: true
+          tagName: v__VERSION__
+          releaseName: "Brainstorm AI v__VERSION__"
+          releaseBody: |
+            Installer Windows 10/11 (64-bit). Lihat CHANGELOG.md untuk daftar perubahan.
+            Installer belum ditandatangani dengan sertifikat code signing: kalau Windows SmartScreen memperingatkan, pilih "More info" lalu "Run anyway".
+            Versi sebelumnya (0.6.0 ke atas) akan menawarkan pembaruan ini otomatis.
+          releaseDraft: true
+          prerelease: false
+
+      - name: Build & rilis (tanpa auto-update)
+        if: env.TAURI_SIGNING_PRIVATE_KEY == ''
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRAINSTORM_GOOGLE_CLIENT_ID: ${{ secrets.BRAINSTORM_GOOGLE_CLIENT_ID }}
+          BRAINSTORM_GOOGLE_CLIENT_SECRET: ${{ secrets.BRAINSTORM_GOOGLE_CLIENT_SECRET }}
         with:
           tagName: v__VERSION__
           releaseName: "Brainstorm AI v__VERSION__"

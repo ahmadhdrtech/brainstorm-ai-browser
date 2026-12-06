@@ -1,14 +1,16 @@
 {
   "name": "brainstorming-ai-browser",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "licenses": "python scripts/gen-licenses.py",
+    "setup:updater": "node scripts/setup-updater.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

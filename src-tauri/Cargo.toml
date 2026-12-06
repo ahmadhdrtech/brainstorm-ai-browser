@@ -1,6 +1,6 @@
 [package]
 name = "brainstorming-ai-browser"
-version = "0.5.0"
+version = "0.6.0"
 description = "Browser gabungan untuk brainstorming dengan banyak AI"
 authors = ["Geen"]
 license = "GPL-3.0-or-later"

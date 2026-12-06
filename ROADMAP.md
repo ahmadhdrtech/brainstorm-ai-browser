@@ -1,36 +1,60 @@
 # Rencana pengembangan
 
-Status per v0.5.0. Urutan di bawah adalah usulan prioritas, bukan janji.
+Status per v0.6.0. Urutan di bawah adalah usulan prioritas, bukan janji.
 
-## Perlu dites / diputuskan dulu
+## Perlu dites di Windows
 
-- [ ] **Login Google di dalam app.** Coba "Continue with Google" (popup di dalam app) dan login langsung di `accounts.google.com`. Hasilnya menentukan apakah panel Gemini web bisa dipakai, atau perlu panel chat lewat API.
-- [ ] **Simpan password** (`src-tauri/src/win.rs`). Kode khusus Windows ini belum pernah dikompilasi di luar mesin pengembang. Cek bahwa tawaran "Simpan password?" muncul.
-- [x] **Lisensi**: GPL-3.0-or-later.
+Kode di bawah sudah lolos kompilasi dan clippy di Windows lewat GitHub Actions, tapi belum dicoba langsung.
+
+- [ ] **Login Google di dalam app**: coba "Continue with Google" (popup di dalam app) dan login langsung di `accounts.google.com`. Kalau ditolak, pakai panel **Chat API** untuk Gemini.
+- [ ] **Simpan password** (`src-tauri/src/win.rs`): cek bahwa tawaran "Simpan password?" muncul.
+- [ ] **Chat API** dengan key asli:
+  - Gemini: dengan dan tanpa *Cari di web*.
+  - DeepSeek.
+  - OpenRouter.
+  - Ollama di `http://localhost:11434/v1`.
+- [ ] **Sinkron Google Drive** dengan client OAuth sendiri (lihat `docs/google-drive.md`):
+  - Hubungkan.
+  - Sinkron dari dua komputer.
+  - Konflik.
+  - Hapus.
+  - Putuskan.
+- [ ] **Ekspor laporan** ke Word dan PDF (dialog cetak di browser default).
+- [ ] **Pembaruan otomatis**: dari v0.6.0 ke rilis berikutnya, setelah kunci disiapkan.
 
 ## Untuk rilis publik di GitHub
 
-- [ ] Rilis otomatis lewat GitHub Actions (`.github/workflows/release.yml`). Sudah disiapkan, tinggal push tag versi, misalnya `v0.5.0`.
-- [ ] **Code signing** installer supaya tidak muncul peringatan SmartScreen. Butuh sertifikat berbayar, atau Azure Trusted Signing.
-- [ ] **Auto-update** lewat plugin updater Tauri dan GitHub Releases.
+- [x] Rilis otomatis lewat GitHub Actions (`.github/workflows/release.yml`). Push tag versi, misalnya `v0.6.0`, lalu terbitkan draft rilisnya.
+- [x] Cek otomatis di Windows setiap push (`.github/workflows/ci.yml`), plus installer uji coba yang bisa dibuat manual dari tab Actions.
+- [x] **Auto-update** lewat plugin updater Tauri dan GitHub Releases. Kode dan workflow sudah siap. Pemilik repo tinggal menjalankan `npm run setup:updater` sekali, lalu menyimpan kunci privat di GitHub Secrets.
+- [x] Teks lisensi lengkap pustaka pihak ketiga ikut terpasang (`THIRD_PARTY_LICENSES.txt`, dibuat oleh `scripts/gen-licenses.py`).
 - [x] Screenshot dan GIF demo di README (`docs/images/`).
 - [x] Panduan kontribusi (CONTRIBUTING.md) dan template issue.
 - [x] PRIVACY.md, SECURITY.md, daftar lisensi pihak ketiga, dan pernyataan merek dagang/afiliasi.
-- [ ] Sertakan teks lisensi lengkap pustaka pihak ketiga di dalam installer, misalnya dengan `cargo about`. Lisensi MIT/Apache mewajibkan teksnya ikut saat membagikan file biner.
+- [ ] **Client OAuth Google bawaan** untuk installer resmi: buat client di Google Cloud, isi secret `BRAINSTORM_GOOGLE_CLIENT_ID/SECRET`, lalu *Publish app* supaya login Drive tidak kedaluwarsa tiap 7 hari.
+- [ ] **Code signing** installer supaya tidak muncul peringatan SmartScreen. Butuh sertifikat berbayar, atau Azure Trusted Signing.
 
-## Fitur yang sudah dirancang tapi belum dibuat
+## Fitur
 
-- [ ] **Sinkron Google Drive bawaan**: login Google lewat browser sistem (OAuth, cara yang disarankan Google), lalu folder data dicadangkan otomatis. Sementara ini pakai Google Drive for desktop.
-- [ ] **Panel chat lewat API resmi** (Gemini free tier, DeepSeek, OpenRouter): cadangan kalau login web ditolak, dan bisa memakai web search/grounding untuk verifikasi.
 - [x] **Workspace bernama** (v0.5).
-- [ ] **Modul visualisasi**: diagram/mind map dari hasil diskusi atau catatan.
-- [ ] **Modul dokumentasi**: menyusun hasil riset dan catatan menjadi dokumen rapi (ekspor .md/.docx/PDF).
 - [x] **Modul analisis**: matriks hipotesis tandingan / ACH (v0.5).
-- [ ] Modul analisis lanjutan: tabel perbandingan opsi (misalnya membandingkan vendor atau tools dengan kriteria berbobot).
-- [ ] **Diskusi & Audit**: tautkan klaim ke catatan, riwayat audit dari beberapa AI untuk satu topik, dan ekspor laporan.
-- [x] **Ekspor/impor pengaturan** (v0.5). Login dan password tidak bisa ikut karena dienkripsi per komputer.
+- [x] **Ekspor/impor pengaturan** (v0.5).
+- [x] **Panel chat lewat API resmi** (v0.6): Gemini + grounding, DeepSeek, OpenRouter + web search, server OpenAI-compatible.
+- [x] **Sinkron Google Drive bawaan** (v0.6): OAuth desktop, `drive.file`, sinkron dua arah.
+- [x] **Modul visualisasi** (v0.6): peta pikiran, ekspor PNG/SVG.
+- [x] **Modul dokumentasi** (v0.6): laporan riset, ekspor Word/PDF/HTML/Markdown.
+- [x] **Tabel perbandingan** berbobot (v0.6).
+- [x] **Diskusi & Audit** (v0.6): klaim tertaut ke catatan, beberapa ronde audit, dan bandingkan hasil audit.
+
+### Ide berikutnya
+
+- [ ] Klaim dari jawaban Chat API bisa langsung ditambahkan ke tab Klaim (sekali klik, tanpa salin-tempel).
+- [ ] Tampilan ringkas panel Chat API untuk diskusi paralel: satu pertanyaan ke beberapa model API sekaligus, lalu jawabannya dibandingkan.
+- [ ] Pencarian di semua catatan, sesi, dan laporan.
+- [ ] Template laporan (misalnya ringkasan eksekutif, laporan tugas kuliah).
+- [ ] Mode terang.
 
 ## Tidak direncanakan
 
-- Mengetik atau mengirim pesan ke situs AI secara otomatis, atau membaca isi chat secara otomatis. Ini melanggar syarat layanan kebanyakan platform AI.
+- Mengetik atau mengirim pesan ke **situs** AI secara otomatis, atau membaca isi chat secara otomatis. Ini melanggar syarat layanan kebanyakan platform AI. Untuk mengirim dari app, pakai API resmi.
 - Mengakali blokir login Google di browser tertanam.

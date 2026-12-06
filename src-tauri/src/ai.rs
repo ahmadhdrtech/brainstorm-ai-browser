@@ -71,6 +71,9 @@ pub enum Piece {
     Text(String),
     Reasoning(String),
     Source { title: String, url: String },
+    /// Widget "Search Suggestions" dari Grounding with Google Search. Syarat layanan Gemini API
+    /// meminta widget ini ditampilkan bersama jawaban yang memakai pencarian.
+    SearchWidget(String),
     Usage { input: u64, output: u64 },
 }
 
@@ -78,7 +81,7 @@ pub enum Piece {
 #[serde(rename_all = "camelCase")]
 struct ChatEvent {
     id: String,
-    /// delta | reasoning | source | usage | done | cancelled | error
+    /// delta | reasoning | source | searchWidget | usage | done | cancelled | error
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     text: Option<String>,
@@ -99,6 +102,7 @@ impl ChatEvent {
             Piece::Text(t) => Self { id, kind: "delta", text: Some(t), ..Default::default() },
             Piece::Reasoning(t) => Self { id, kind: "reasoning", text: Some(t), ..Default::default() },
             Piece::Source { title, url } => Self { id, kind: "source", title: Some(title), url: Some(url), ..Default::default() },
+            Piece::SearchWidget(html) => Self { id, kind: "searchWidget", text: Some(html), ..Default::default() },
             Piece::Usage { input, output } => Self { id, kind: "usage", input: Some(input), output: Some(output), ..Default::default() },
         }
     }
@@ -232,6 +236,9 @@ pub fn parse_gemini(v: &Value) -> Result<Vec<Piece>, String> {
                 out.push(Piece::Source { title: title.to_string(), url: url.to_string() });
             }
         }
+    }
+    if let Some(html) = str_of(&cand["groundingMetadata"]["searchEntryPoint"]["renderedContent"]) {
+        out.push(Piece::SearchWidget(html.to_string()));
     }
     if matches!(str_of(&cand["finishReason"]), Some("SAFETY" | "PROHIBITED_CONTENT" | "BLOCKLIST")) {
         out.push(Piece::Text("\n\n_[Jawaban dihentikan oleh filter keamanan Gemini]_".into()));

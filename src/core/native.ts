@@ -72,7 +72,7 @@ export interface ApiChatRequest {
 
 export interface ApiChatEvent {
   id: string;
-  kind: "delta" | "reasoning" | "source" | "usage" | "done" | "cancelled" | "error";
+  kind: "delta" | "reasoning" | "source" | "searchWidget" | "usage" | "done" | "cancelled" | "error";
   text?: string;
   title?: string;
   url?: string;

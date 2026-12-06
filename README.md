@@ -7,6 +7,8 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 ![Demo Brainstorm AI: membuka panel, mode navigasi, tukar panel, dan command palette](docs/images/demo.gif)
 
 > **Prinsip utama: kamu tetap pengguna manual.** Brainstorm AI tidak pernah mengetik, mengirim, atau membaca isi chat di situs AI secara otomatis. App hanya menata tampilan, menyusun pertanyaan, dan menyalinnya ke clipboard. Kamu sendiri yang menempel dan menekan kirim. Ini sengaja, karena kebanyakan platform AI melarang akses otomatis (bot/script) ke layanan chat mereka.
+>
+> Kalau ingin mengirim langsung dari app, pakai panel **Chat API**: pertanyaan dikirim lewat **API resmi** penyedia memakai API key milikmu sendiri, cara yang memang disediakan penyedia untuk aplikasi.
 
 ## Daftar isi
 
@@ -21,6 +23,8 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
   - [Developer (build sendiri)](#developer-build-sendiri)
 - [Cara pakai singkat](#cara-pakai-singkat)
   - [Diskusi & Audit](#diskusi--audit)
+  - [Chat API](#chat-api)
+  - [Sinkron Google Drive](#sinkron-google-drive)
 - [Data & privasi](#data--privasi)
 - [Batasan yang diketahui](#batasan-yang-diketahui)
 - [Tanggung jawab pengguna](#tanggung-jawab-pengguna)
@@ -44,11 +48,17 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 - **Profil seperti browser**: profil sendiri, Tamu, dan InPrivate. Login dan password tersimpan per profil. Tiap jendela punya profil default, dan tiap panel bisa memakai profil lain.
 - **Banyak jendela**, dengan profil yang sama maupun berbeda.
 - **Workspace bernama** (`Ctrl+Alt+W`): simpan susunan panel beserta isinya, misalnya "Riset SEO", lalu buka lagi di jendela ini atau di jendela baru.
-- **Diskusi & Audit**: alat bantu riset dengan AI (lihat di bawah).
+- **Diskusi & Audit**: alat bantu riset dengan AI (lihat di bawah). Satu sesi bisa diaudit beberapa AI sekaligus, lalu hasil audit mereka dibandingkan. Klaim bisa ditautkan ke catatan.
+- **Chat API**: chat lewat API resmi Gemini, DeepSeek, OpenRouter, atau model di komputer sendiri (Ollama, LM Studio). Bisa memakai **pencarian web dengan sumber** (Grounding with Google Search di Gemini, web search di OpenRouter). API key disimpan di Windows Credential Manager.
 - **Analisis**: matriks hipotesis tandingan (*Analysis of Competing Hypotheses*). Bandingkan beberapa penjelasan terhadap bukti dan lihat mana yang paling sedikit dibantah. Klaim dari sesi Diskusi & Audit bisa langsung diambil sebagai bukti.
+- **Perbandingan**: tabel keputusan berbobot. Ada opsi × kriteria, bobot, skor 1–5, kriteria wajib, total %, dan peringkat, plus keterangan kriteria mana yang paling membedakan dua opsi teratas.
+- **Dokumentasi**: susun sesi riset, analisis, perbandingan, dan catatan menjadi laporan. Laporannya memuat klaim beserta status verifikasinya, hasil audit, daftar yang masih perlu dicek, dan daftar sumber. Ekspor ke **Word (.docx)**, **PDF**, HTML, atau Markdown.
+- **Visualisasi**: peta pikiran dari outline, catatan, sesi riset, analisis, atau perbandingan. Cabang bisa dilipat, peta bisa digeser dan di-zoom, lalu diekspor ke PNG/SVG.
 - **Catatan** Markdown yang tersimpan sebagai file biasa.
+- **Sinkron Google Drive**: catatan, sesi, laporan, dan data lain disinkronkan dua arah ke folder *Brainstorm AI* di Drive-mu. Login Google lewat browser default, dan app hanya bisa melihat file yang dibuatnya sendiri.
+- **Pembaruan otomatis**: versi baru dari GitHub Releases diverifikasi tanda tangan digitalnya sebelum dipasang.
 - **Zoom otomatis**: 100% saat satu panel, 80% saat layar terbagi.
-- **Pengaturan**: perilaku saat dibuka (lanjutkan sesi atau mulai bersih), situs AI, izin situs (mikrofon, kamera, notifikasi, dll.), hapus cookie per situs, popup login, dan shortcut.
+- **Pengaturan**: perilaku saat dibuka (lanjutkan sesi atau mulai bersih), situs AI, izin situs (mikrofon, kamera, notifikasi, dll.), hapus cookie per situs, popup login, shortcut, Chat API, Sinkron Drive, dan pembaruan.
 
 ## Tampilan
 
@@ -71,6 +81,16 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 |---|---|
 | ![Matriks analisis hipotesis](docs/images/10-analisis.png) | ![Catatan Markdown](docs/images/11-catatan.png) |
 
+| Perbandingan | Dokumentasi |
+|---|---|
+| ![Tabel keputusan berbobot](docs/images/15-perbandingan.png) | ![Laporan riset dari sesi](docs/images/16-dokumentasi.png) |
+
+| Visualisasi | Chat API |
+|---|---|
+| ![Peta pikiran](docs/images/17-visualisasi.png) | ![Chat API dengan sumber](docs/images/14-chat-api.png) |
+
+*Percakapan di gambar Chat API adalah contoh ilustrasi dari "server lokal", bukan jawaban asli dari penyedia mana pun.*
+
 ### Keyboard
 
 ![Peta navigasi keyboard](docs/images/navigasi-keyboard.png)
@@ -86,6 +106,8 @@ Dibuat dengan [Tauri v2](https://tauri.app) (Rust) dan WebView2.
 | Workspace (`Ctrl+Alt+W`) | Profil | Shortcut |
 |---|---|---|
 | ![Workspace](docs/images/05-workspace.png) | ![Pengaturan profil](docs/images/13-pengaturan-profil.png) | ![Pengaturan shortcut](docs/images/12-pengaturan-shortcut.png) |
+| **Chat API** | **Sinkron Drive** | **Tentang & pembaruan** |
+| ![Pengaturan Chat API](docs/images/18-pengaturan-chat-api.png) | ![Pengaturan Sinkron Drive](docs/images/19-pengaturan-sinkron-drive.png) | ![Pengaturan Tentang](docs/images/20-pengaturan-tentang.png) |
 
 ## Kebutuhan perangkat
 
@@ -110,6 +132,8 @@ Catatan:
 ### Pengguna
 
 Unduh installer `.exe` terbaru dari halaman **Releases** repo ini, lalu jalankan. Installer belum ditandatangani (*code signing*), jadi Windows SmartScreen bisa menampilkan peringatan. Pilih **More info → Run anyway** kalau kamu percaya sumbernya.
+
+Mulai v0.6, app memeriksa versi baru saat dibuka (bisa dimatikan di Pengaturan → Tentang). Pembaruan baru dipasang setelah kamu setuju, dan tanda tangan digitalnya diverifikasi lebih dulu.
 
 ### Developer (build sendiri)
 
@@ -175,12 +199,31 @@ Alur riset yang didukung:
    - *Uji ide*: hipotesis tandingan, pre-mortem, steelman, jelaskan langkah demi langkah, apa yang terlewat.
    - *Pertanyaan saya*: buat sendiri, dan boleh memakai `{fokus}` serta `{topik}`.
 
-   Pertanyaan bisa digabung dan diedit dulu, lalu **Salin & buka panel**, `Ctrl+V`, kirim.
+   Pertanyaan bisa digabung dan diedit dulu, lalu tekan **Kirim ke panel**. Untuk situs AI, teks disalin, jadi tinggal `Ctrl+V` lalu kirim. Untuk panel Chat API, teks langsung masuk ke kolom ketiknya.
 2. **Klaim**: catat klaim penting (atau tempel hasil pertanyaan "Daftar klaim"), lalu cek satu per satu. **Tanya AI** meminta AI melacak sumbernya. **Cari sendiri** membuka pencarian Google di panel baru. Beri status: belum dicek, terverifikasi, bertentangan, atau tidak bisa diverifikasi.
-3. **Audit**: tempel transkrip diskusi dan kirim ke AI **lain** sebagai auditor independen. Auditor diminta mencari klaim tidak valid, yang terlewat, bukti yang membantah, serta asumsi dan bias. Status verifikasimu tidak disertakan secara default, supaya auditor tidak ikut terpengaruh.
-4. Tulis **kesimpulan**, lalu ekspor semuanya ke Catatan.
+   Klaim juga bisa **ditautkan ke catatan**, misalnya untuk mencatat hasil pengecekan.
+3. **Audit**: tempel transkrip diskusi dan kirim ke AI **lain** sebagai auditor independen. Auditor diminta mencari klaim tidak valid, yang terlewat, bukti yang membantah, serta asumsi dan bias. Status verifikasimu tidak disertakan secara default, supaya auditor tidak ikut terpengaruh. Kamu bisa meminta **beberapa AI** mengaudit sesi yang sama, lalu memakai **Bandingkan hasil audit** untuk melihat temuan yang disepakati semua auditor dan yang diperdebatkan.
+4. Tulis **kesimpulan**, lalu tekan tombol **laporan** untuk menyusunnya di modul Dokumentasi, atau ekspor ke Catatan.
 
 Metodenya diadaptasi dari *Socratic questioning* (Richard Paul), *lateral reading / SIFT* (Mike Caulfield), *Analysis of Competing Hypotheses* (Richards Heuer), *pre-mortem* (Gary Klein), dan praktik peer review.
+
+### Chat API
+
+1. Ambil API key di situs penyedia:
+   - [Google AI Studio](https://aistudio.google.com/apikey) (Gemini)
+   - [DeepSeek](https://platform.deepseek.com/api_keys)
+   - [OpenRouter](https://openrouter.ai/keys)
+2. Buka **Pengaturan → Chat API**, tempel key-nya, lalu tekan Simpan. Key disimpan di Windows Credential Manager.
+3. Buka panel **Chat API** lewat `Ctrl+T` atau `Ctrl+K`. Pilih penyedia dan model (tombol ↻ memuat daftar model), lalu tulis pertanyaan dan tekan `Ctrl+Enter`.
+4. Centang **Cari di web** supaya jawaban memakai hasil pencarian dan menyertakan sumber yang bisa diklik.
+
+Pemakaian API mengikuti kuota dan harga tiap penyedia. Pencarian web bisa dikenai biaya atau kuota tambahan, jadi cek halaman harga penyedia. Untuk model di komputer sendiri, isi **Server custom** dengan alamat `http://localhost:11434/v1` (Ollama) atau alamat server LM Studio.
+
+### Sinkron Google Drive
+
+Buka **Pengaturan → Sinkron Drive → Hubungkan Google Drive**. Login dibuka di browser default. Setelah terhubung, data disinkronkan saat app dibuka dan setiap 10 menit, atau kapan saja lewat **Sinkron sekarang**.
+
+Kalau kamu build sendiri, buat client OAuth dulu. Panduannya ada di [docs/google-drive.md](docs/google-drive.md).
 
 ---
 
@@ -193,6 +236,10 @@ Documents\Brainstorm AI\
   notes\          catatan (.md)
   relay\          sesi Diskusi & Audit (.json)
   analysis\       matriks Analisis (.json)
+  compare\        tabel Perbandingan (.json)
+  reports\        laporan Dokumentasi (.json)
+  maps\           peta pikiran Visualisasi (.json)
+  chats\          percakapan Chat API (.json)
   workspaces\     workspace bernama (.json)
   windows\        layout tiap jendela
   trash\          file yang dihapus dari app
@@ -200,9 +247,15 @@ Documents\Brainstorm AI\
   session.json    jendela yang dipulihkan saat app dibuka
 ```
 
-Login, cookie, dan password disimpan oleh WebView2 di `%LOCALAPPDATA%\com.gneestudio.brainstorm-ai\` dan dienkripsi oleh Windows.
+Login, cookie, dan password disimpan oleh WebView2 di `%LOCALAPPDATA%\com.gneestudio.brainstorm-ai\` dan dienkripsi oleh Windows. API key dan token login Google Drive disimpan di **Windows Credential Manager**, tidak pernah di file biasa, dan tidak ikut ekspor pengaturan.
 
-Untuk mencadangkan catatan ke Google Drive, tambahkan folder `Documents\Brainstorm AI` ke *Google Drive for desktop*.
+Data baru keluar dari komputermu kalau kamu sendiri memakai fitur yang membutuhkannya:
+
+- **Chat API**: isi percakapan dikirim ke penyedia yang kamu pilih.
+- **Sinkron Google Drive**: file di folder data dikirim ke Drive-mu.
+- **Pembaruan otomatis**: app memeriksa versi terbaru di GitHub.
+
+Kalau tidak memakai Sinkron Drive, kamu tetap bisa mencadangkan folder `Documents\Brainstorm AI` lewat *Google Drive for desktop*.
 
 ## Batasan yang diketahui
 
@@ -210,6 +263,8 @@ Untuk mencadangkan catatan ke Google Drive, tambahkan folder `Documents\Brainsto
 - **Daftar password tersimpan belum bisa dilihat satu per satu.** WebView2 belum menyediakan API-nya.
 - **Panel AI selalu tampil di atas UI app.** Saat palette, jendela pilih, atau drag aktif, panel AI disembunyikan sebentar.
 - **Banyak webview dalam satu jendela memakai fitur `unstable` Tauri.** Versinya dikunci di `Cargo.lock`.
+- **Sinkron Drive memakai client OAuth yang sama di semua komputer.** Izin `drive.file` hanya bisa melihat file yang dibuat oleh client yang sama. Selama aplikasi OAuth masih berstatus *Testing* di Google Cloud, login perlu diulang setiap 7 hari.
+- **Installer belum ditandatangani dengan sertifikat code signing**, jadi Windows SmartScreen bisa memperingatkan saat instalasi. Ini terpisah dari tanda tangan pembaruan otomatis, yang sudah memverifikasi installer.
 
 ## Tanggung jawab pengguna
 
@@ -236,13 +291,25 @@ src/                      UI (TypeScript tanpa framework, Vite)
   core/keys.ts            daftar aksi & shortcut default (harus sama dengan inject.js)
   core/settings.ts        pengaturan, disinkronkan ke semua jendela
   core/layout.ts          logika pohon layout
-  modules/                notes/, relay/ (Diskusi & Audit), analysis/, settings/
+  core/updater.ts         pembaruan otomatis
+  core/autosync.ts        sinkron Drive di latar belakang
+  modules/                notes/, relay/ (Diskusi & Audit), apichat/ (Chat API), analysis/,
+                          compare/ (Perbandingan), report/ (Dokumentasi), mindmap/ (Visualisasi),
+                          settings/, shared/ (kirim ke AI, ekspor Word/PDF/HTML)
 src-tauri/src/
   lib.rs, windows.rs      startup, banyak jendela, pemulihan sesi
   panes.rs                panel AI: profil, popup login, izin, zoom, data situs
   inject.js               script kecil di panel AI: hanya shortcut, mode navigasi, deteksi fokus
+  ai.rs                   Chat API: permintaan & streaming ke penyedia (Gemini, OpenAI-compatible)
+  drive.rs                Sinkron Google Drive: OAuth desktop (PKCE), sinkron dua arah
+  secrets.rs              API key & token di Windows Credential Manager
   state.rs, storage.rs, win.rs
+scripts/
+  gen-licenses.py         daftar & teks lisensi pihak ketiga (ikut terpasang bersama app)
+  setup-updater.mjs       siapkan kunci tanda tangan pembaruan otomatis
 ```
+
+Cek lokal sebelum kirim perubahan: `npx tsc --noEmit -p .`, lalu `cargo clippy --all-targets` dan `cargo test` di folder `src-tauri`. GitHub Actions menjalankan cek yang sama di Windows setiap push.
 
 Menambah modul: buat `src/modules/<nama>/<nama>.ts` yang mengekspor `ModuleDef`, lalu daftarkan di `src/modules/registry.ts`.
 
